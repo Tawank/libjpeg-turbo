@@ -1,5 +1,6 @@
 /*
- * Copyright (C) 2011-2012, 2014-2015, 2017, 2019, 2021-2026 D. R. Commander
+ * Copyright (C)2011-2012, 2014-2015, 2017, 2019, 2021-2024
+ *           D. R. Commander.  All Rights Reserved.
  *
  * Redistribution and use in source and binary forms, with or without
  * modification, are permitted provided that the following conditions are met:
@@ -52,7 +53,7 @@
 #if !defined(_MSC_VER) || _MSC_VER > 1600
 #include <stdint.h>
 #endif
-#include "turbojpeg.h"
+#include <turbojpeg.h>
 
 
 #ifdef _WIN32
@@ -104,9 +105,6 @@ static void usage(char *programName)
   printf("-icc FILE\n");
   printf("    Extract the ICC (International Color Consortium) color profile from the\n");
   printf("    JPEG image to the specified file\n");
-  printf("-noicc\n");
-  printf("    Do not transfer the embedded ICC profile (if any) from the JPEG image to a\n");
-  printf("    PNG output image\n");
   printf("-strict\n");
   printf("    Treat all warnings as fatal; abort immediately if incomplete or corrupt\n");
   printf("    data is encountered in the JPEG image, rather than trying to salvage the\n");
@@ -133,9 +131,6 @@ static void usage(char *programName)
   printf("    Refuse to decompress progressive JPEG images that have more than N scans\n");
   printf("-nosmooth\n");
   printf("    Use the fastest chrominance upsampling algorithm available\n");
-  printf("-precision 12\n");
-  printf("    Decompress an 8-bit-per-sample JPEG image into a 12-bit-per-sample output\n");
-  printf("    image [useful for shadow recovery]\n");
   printf("-rgb\n");
   printf("    Decompress a grayscale JPEG image into a full-color output image\n");
   printf("-scale M/N\n");
@@ -162,9 +157,9 @@ static void usage(char *programName)
 int main(int argc, char **argv)
 {
   int i, retval = 0;
-  int colorspace, fastDCT = -1, fastUpsample = -1, jpegPrecision, lossless,
-    maxMemory = -1, maxScans = -1, noICC = 0, pixelFormat = TJPF_UNKNOWN,
-    precision = -1, stopOnWarning = -1, subsamp;
+  int colorspace, fastDCT = -1, fastUpsample = -1, maxMemory = -1,
+    maxScans = -1, pixelFormat = TJPF_UNKNOWN, precision, stopOnWarning = -1,
+    subsamp;
   tjregion croppingRegion = TJUNCROPPED;
   tjscalingfactor scalingFactor = TJUNSCALED;
   char *iccFilename = NULL;
@@ -211,17 +206,9 @@ int main(int argc, char **argv)
 
       if (tempi < 0) usage(argv[0]);
       maxMemory = tempi;
-    } else if (MATCH_ARG(argv[i], "-noicc", 4))
-      noICC = 1;
-    else if (MATCH_ARG(argv[i], "-nosmooth", 2))
+    } else if (MATCH_ARG(argv[i], "-nosmooth", 2))
       fastUpsample = 1;
-    else if (MATCH_ARG(argv[i], "-precision", 4) && i < argc - 1) {
-      int tempi = atoi(argv[++i]);
-
-      if (tempi != 12)
-        usage(argv[0]);
-      precision = tempi;
-    } else if (MATCH_ARG(argv[i], "-rgb", 2))
+    else if (MATCH_ARG(argv[i], "-rgb", 2))
       pixelFormat = TJPF_RGB;
     else if (MATCH_ARG(argv[i], "-strict", 3))
       stopOnWarning = 1;
@@ -263,8 +250,6 @@ int main(int argc, char **argv)
     THROW_TJ("setting TJPARAM_SCANLIMIT");
   if (maxMemory >= 0 && tj3Set(tjInstance, TJPARAM_MAXMEMORY, maxMemory) < 0)
     THROW_TJ("setting TJPARAM_MAXMEMORY");
-  if (noICC && tj3Set(tjInstance, TJPARAM_SAVEMARKERS, 0) < 0)
-    THROW_TJ("setting TJPARAM_SAVEMARKERS");
 
   if ((jpegFile = fopen(argv[i++], "rb")) == NULL)
     THROW_UNIX("opening input file");
@@ -285,12 +270,9 @@ int main(int argc, char **argv)
   subsamp = tj3Get(tjInstance, TJPARAM_SUBSAMP);
   width = tj3Get(tjInstance, TJPARAM_JPEGWIDTH);
   height = tj3Get(tjInstance, TJPARAM_JPEGHEIGHT);
-  jpegPrecision = tj3Get(tjInstance, TJPARAM_PRECISION);
+  precision = tj3Get(tjInstance, TJPARAM_PRECISION);
+  sampleSize = (precision <= 8 ? sizeof(unsigned char) : sizeof(short));
   colorspace = tj3Get(tjInstance, TJPARAM_COLORSPACE);
-  lossless = tj3Get(tjInstance, TJPARAM_LOSSLESS);
-  if (precision == -1 || lossless || jpegPrecision != 8)
-    precision = jpegPrecision;
-  sampleSize = (precision <= 8 ? 1 : 2);
 
   if (iccFilename) {
     if (tj3GetICCProfile(tjInstance, &iccBuf, &iccSize) < 0) {
@@ -314,7 +296,7 @@ int main(int argc, char **argv)
       pixelFormat = TJPF_RGB;
   }
 
-  if (!lossless) {
+  if (!tj3Get(tjInstance, TJPARAM_LOSSLESS)) {
     if (tj3SetScalingFactor(tjInstance, scalingFactor) < 0)
       THROW_TJ("setting scaling factor");
     width = TJSCALED(width, scalingFactor);
@@ -342,9 +324,8 @@ int main(int argc, char **argv)
       sampleSize > (unsigned long long)((size_t)-1))
     THROW("allocating uncompressed image buffer", "Image is too large");
 #endif
-
   if ((dstBuf =
-       (unsigned char *)malloc((size_t)width * height *
+       (unsigned char *)malloc(sizeof(unsigned char) * width * height *
                                tjPixelSize[pixelFormat] * sampleSize)) == NULL)
     THROW_UNIX("allocating uncompressed image buffer");
 

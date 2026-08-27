@@ -1,8 +1,7 @@
 /*
- * RGB-to-Grayscale Color Conversion (Arm Neon)
+ * jcgryext-neon.c - grayscale colorspace conversion (Arm Neon)
  *
- * Copyright (C) 2020, Arm Limited.
- * Copyright (C) 2025, D. R. Commander.
+ * Copyright (C) 2020, Arm Limited.  All Rights Reserved.
  *
  * This software is provided 'as-is', without any express or implied
  * warranty.  In no event will the authors be held liable for any damages
@@ -36,10 +35,9 @@
  * This is the same computation as the RGB -> Y portion of RGB -> YCbCr.
  */
 
-HIDDEN void
-jsimd_rgb_gray_convert_neon(JDIMENSION image_width, JSAMPARRAY input_buf,
-                            JSAMPIMAGE output_buf, JDIMENSION output_row,
-                            int num_rows)
+void jsimd_rgb_gray_convert_neon(JDIMENSION image_width, JSAMPARRAY input_buf,
+                                 JSAMPIMAGE output_buf, JDIMENSION output_row,
+                                 int num_rows)
 {
   JSAMPROW inptr;
   JSAMPROW outptr;

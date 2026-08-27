@@ -1,7 +1,7 @@
 /*
- * Accurate Integer Inverse DCT (AltiVec)
+ * AltiVec optimizations for libjpeg-turbo
  *
- * Copyright (C) 2014-2015, 2020, 2024-2025, D. R. Commander.
+ * Copyright (C) 2014-2015, 2020, 2024, D. R. Commander.  All Rights Reserved.
  *
  * This software is provided 'as-is', without any express or implied
  * warranty.  In no event will the authors be held liable for any damages
@@ -19,6 +19,8 @@
  *    misrepresented as being the original software.
  * 3. This notice may not be removed or altered from any source distribution.
  */
+
+/* ACCURATE INTEGER INVERSE DCT */
 
 #include "jsimd_altivec.h"
 
@@ -202,9 +204,8 @@
 }
 
 
-HIDDEN void
-jsimd_idct_islow_altivec(void *dct_table_, JCOEFPTR coef_block,
-                         JSAMPARRAY output_buf, JDIMENSION output_col)
+void jsimd_idct_islow_altivec(void *dct_table_, JCOEFPTR coef_block,
+                              JSAMPARRAY output_buf, JDIMENSION output_col)
 {
   short *dct_table = (short *)dct_table_;
   int *outptr;

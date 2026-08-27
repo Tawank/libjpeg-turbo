@@ -1,7 +1,7 @@
 /*
- * Merged Upsampling/Color Conversion (AltiVec)
+ * AltiVec optimizations for libjpeg-turbo
  *
- * Copyright (C) 2015, D. R. Commander.
+ * Copyright (C) 2015, D. R. Commander.  All Rights Reserved.
  *
  * This software is provided 'as-is', without any express or implied
  * warranty.  In no event will the authors be held liable for any damages
@@ -19,6 +19,8 @@
  *    misrepresented as being the original software.
  * 3. This notice may not be removed or altered from any source distribution.
  */
+
+/* MERGED YCC --> RGB CONVERSION AND UPSAMPLING */
 
 #include "jsimd_altivec.h"
 

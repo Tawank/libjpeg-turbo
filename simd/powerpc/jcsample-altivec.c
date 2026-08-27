@@ -1,7 +1,7 @@
 /*
- * Downsampling (AltiVec)
+ * AltiVec optimizations for libjpeg-turbo
  *
- * Copyright (C) 2015, 2024-2026, D. R. Commander.
+ * Copyright (C) 2015, 2024, D. R. Commander.  All Rights Reserved.
  *
  * This software is provided 'as-is', without any express or implied
  * warranty.  In no event will the authors be held liable for any damages
@@ -20,15 +20,18 @@
  * 3. This notice may not be removed or altered from any source distribution.
  */
 
+/* CHROMA DOWNSAMPLING */
+
 #include "jsimd_altivec.h"
-#include "../common/jcsample.h"
+#include "jcsample.h"
 
 
-HIDDEN void
-jsimd_h2v1_downsample_altivec(JDIMENSION image_width, int max_v_samp_factor,
-                              JDIMENSION v_samp_factor,
-                              JDIMENSION width_in_blocks,
-                              JSAMPARRAY input_data, JSAMPARRAY output_data)
+void jsimd_h2v1_downsample_altivec(JDIMENSION image_width,
+                                   int max_v_samp_factor,
+                                   JDIMENSION v_samp_factor,
+                                   JDIMENSION width_in_blocks,
+                                   JSAMPARRAY input_data,
+                                   JSAMPARRAY output_data)
 {
   int outrow, outcol;
   JDIMENSION output_cols = width_in_blocks * DCTSIZE;
@@ -80,7 +83,7 @@ jsimd_h2v1_downsample_altivec(JDIMENSION image_width, int max_v_samp_factor,
 }
 
 
-HIDDEN void
+void
 jsimd_h2v2_downsample_altivec(JDIMENSION image_width, int max_v_samp_factor,
                               JDIMENSION v_samp_factor,
                               JDIMENSION width_in_blocks,

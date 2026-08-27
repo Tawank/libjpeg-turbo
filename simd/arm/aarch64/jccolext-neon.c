@@ -1,8 +1,7 @@
 /*
- * RGB-to-YCbCr Color Conversion (64-bit Arm Neon)
+ * jccolext-neon.c - colorspace conversion (64-bit Arm Neon)
  *
- * Copyright (C) 2020, Arm Limited.
- * Copyright (C) 2025, D. R. Commander.
+ * Copyright (C) 2020, Arm Limited.  All Rights Reserved.
  *
  * This software is provided 'as-is', without any express or implied
  * warranty.  In no event will the authors be held liable for any damages
@@ -44,10 +43,9 @@
  * rounds up or down the result via integer truncation.
  */
 
-HIDDEN void
-jsimd_rgb_ycc_convert_neon(JDIMENSION image_width, JSAMPARRAY input_buf,
-                           JSAMPIMAGE output_buf, JDIMENSION output_row,
-                           int num_rows)
+void jsimd_rgb_ycc_convert_neon(JDIMENSION image_width, JSAMPARRAY input_buf,
+                                JSAMPIMAGE output_buf, JDIMENSION output_row,
+                                int num_rows)
 {
   /* Pointer to RGB(X/A) input data */
   JSAMPROW inptr;

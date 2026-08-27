@@ -16,8 +16,7 @@ onexit()
 runme()
 {
 	echo \*\*\* $* | sed "s@$EXEDIR@\$EXEDIR@g" | sed "s@$IMGDIR@\$IMGDIR@g" |
-		sed "s@$JAVA@\$JAVA@g" | sed "s@:@WITH_JNA@@@g" |
-		sed "s@$OUTDIR@\$OUTDIR@g"
+		sed "s@$JAVA@\$JAVA@g" | sed "s@$OUTDIR@\$OUTDIR@g"
 	"$@"
 }
 
@@ -25,10 +24,7 @@ IMGDIR=@CMAKE_SOURCE_DIR@/testimages
 OUTDIR=`mktemp -d /tmp/__tjcomptest_output.XXXXXX`
 EXEDIR=@CMAKE_BINARY_DIR@
 JAVA="@Java_JAVA_EXECUTABLE@"
-if [ -z "$JAVA" ]; then
-	JAVA=java
-fi
-JNAARGS="-cp $EXEDIR/jna/turbojpeg-jna.jar:@WITH_JNA@ -Djna.library.path=$EXEDIR"
+JAVAARGS="-cp $EXEDIR/java/turbojpeg.jar -Djava.library.path=$EXEDIR"
 TJCOMP=$EXEDIR/tjcomp
 JAVAARG=
 
@@ -39,36 +35,32 @@ mkdir -p $OUTDIR
 
 while [ $# -gt 0 ]; do
 	case "$1" in
-	-jna)
-		JAVAARG=-jna
-		TJCOMP="$JAVA $JNAARGS TJComp"
+	-java)
+		JAVAARG=-java
+		TJCOMP="$JAVA $JAVAARGS TJComp"
 		;;
 	esac
 	shift
 done
 
-exec >$EXEDIR/test/tjcomptest$JAVAARG.log 2>&1
+exec >$EXEDIR/test/tjcomptest$JAVAARG.log
 
 echo "EXEDIR: $EXEDIR"
 echo "IMGDIR: $IMGDIR"
 echo "OUTDIR: $OUTDIR"
 echo
 
-SUBSAMPOPT=(444 422 440 420 411 441 410 24)
-SAMPOPT=(1x1 2x1 1x2 2x2 4x1 1x4 4x2 2x4)
+SUBSAMPOPT=(444 422 440 420 411 441)
+SAMPOPT=(1x1 2x1 1x2 2x2 4x1 1x4)
 
 for precision in 8 12; do
 	if [ $precision -le 8 ]; then
 		RGBIMG=$IMGDIR/testorig.ppm
-		GRAYIMG=$IMGDIR/testorig.png
-		basename=testorig
+		GRAYIMG=$IMGDIR/testorig.pgm
 	else
-		RGBIMG=$IMGDIR/monkey16.png
+		RGBIMG=$IMGDIR/monkey16.ppm
 		GRAYIMG=$IMGDIR/monkey16.pgm
-		basename=monkey16
 	fi
-	RGBEXT=${RGBIMG##*.}
-	GRAYEXT=${GRAYIMG##*.}
 	if [ $precision -eq 8 ]; then
 		prearg=
 	else
@@ -92,18 +84,14 @@ for precision in 8 12; do
 							if [ "$qualarg" = "-q 1" ]; then
 								blarg=-baseline
 							fi
-							for sampi in {0..7}; do
-								noiccarg=
-								if [ $sampi = 4 -a "$RGBEXT" = "png" ]; then
-									noiccarg=-noicc
-								fi
-
+							for sampi in {0..5}; do
+								basename=`basename $RGBIMG .ppm`
 								runme $TJCOMP $prearg $restartarg $ariarg $dctarg \
 									$optarg $progarg $qualarg -s ${SUBSAMPOPT[$sampi]} \
-									$noiccarg $RGBIMG $OUTDIR/${basename}-tjcomp.jpg
+									$RGBIMG $OUTDIR/${basename}-tjcomp.jpg
 								runme $EXEDIR/cjpeg $prearg $restartarg $ariarg $dctarg \
 									$optarg $progarg $qualarg $blarg -sa ${SAMPOPT[$sampi]} \
-									$noiccarg -outf $OUTDIR/${basename}-cjpeg.jpg $RGBIMG
+									-outf $OUTDIR/${basename}-cjpeg.jpg $RGBIMG
 								$EXEDIR/test/md5sum $OUTDIR/${basename}-tjcomp.jpg \
 									$OUTDIR/${basename}-cjpeg.jpg | sed "s@$OUTDIR@\$OUTDIR@g"
 								cmp $OUTDIR/${basename}-tjcomp.jpg \
@@ -113,10 +101,10 @@ for precision in 8 12; do
 
 								runme $TJCOMP $prearg $restartarg $ariarg $dctarg \
 									$optarg $progarg $qualarg -s ${SUBSAMPOPT[$sampi]} \
-									$noiccarg -g $RGBIMG $OUTDIR/${basename}-tjcomp.jpg
+									-g $RGBIMG $OUTDIR/${basename}-tjcomp.jpg
 								runme $EXEDIR/cjpeg $prearg $restartarg $ariarg $dctarg \
 									$optarg $progarg $qualarg $blarg -sa ${SAMPOPT[$sampi]} \
-									$noiccarg -gr -outf $OUTDIR/${basename}-cjpeg.jpg $RGBIMG
+									-gr -outf $OUTDIR/${basename}-cjpeg.jpg $RGBIMG
 								$EXEDIR/test/md5sum $OUTDIR/${basename}-tjcomp.jpg \
 									$OUTDIR/${basename}-cjpeg.jpg | sed "s@$OUTDIR@\$OUTDIR@g"
 								cmp $OUTDIR/${basename}-tjcomp.jpg \
@@ -126,10 +114,10 @@ for precision in 8 12; do
 
 								runme $TJCOMP $prearg $restartarg $ariarg $dctarg \
 									$optarg $progarg $qualarg -s ${SUBSAMPOPT[$sampi]} \
-									$noiccarg -rg $RGBIMG $OUTDIR/${basename}-tjcomp.jpg
+									-rg $RGBIMG $OUTDIR/${basename}-tjcomp.jpg
 								runme $EXEDIR/cjpeg $prearg $restartarg $ariarg $dctarg \
 									$optarg $progarg $qualarg $blarg -sa ${SAMPOPT[$sampi]} \
-									$noiccarg -rgb -outf $OUTDIR/${basename}-cjpeg.jpg $RGBIMG
+									-rgb -outf $OUTDIR/${basename}-cjpeg.jpg $RGBIMG
 								$EXEDIR/test/md5sum $OUTDIR/${basename}-tjcomp.jpg \
 									$OUTDIR/${basename}-cjpeg.jpg | sed "s@$OUTDIR@\$OUTDIR@g"
 								cmp $OUTDIR/${basename}-tjcomp.jpg \
@@ -137,17 +125,13 @@ for precision in 8 12; do
 								rm $OUTDIR/${basename}-tjcomp.jpg $OUTDIR/${basename}-cjpeg.jpg
 								echo
 
-								noiccarg=
-								if [ $sampi = 4 -a "$GRAYEXT" = "png" ]; then
-									noiccarg=-noicc
-								fi
-
+								basename=`basename $GRAYIMG .pgm`
 								runme $TJCOMP $prearg $restartarg $ariarg $dctarg \
 									$optarg $progarg $qualarg -s ${SUBSAMPOPT[$sampi]} \
-									$noiccarg $GRAYIMG $OUTDIR/${basename}-tjcomp.jpg
+									$GRAYIMG $OUTDIR/${basename}-tjcomp.jpg
 								runme $EXEDIR/cjpeg $prearg $restartarg $ariarg $dctarg \
 									$optarg $progarg $qualarg $blarg -sa ${SAMPOPT[$sampi]} \
-									$noiccarg -outf $OUTDIR/${basename}-cjpeg.jpg $GRAYIMG
+									-outf $OUTDIR/${basename}-cjpeg.jpg $GRAYIMG
 								$EXEDIR/test/md5sum $OUTDIR/${basename}-tjcomp.jpg \
 									$OUTDIR/${basename}-cjpeg.jpg | sed "s@$OUTDIR@\$OUTDIR@g"
 								cmp $OUTDIR/${basename}-tjcomp.jpg \
@@ -166,12 +150,10 @@ done
 for precision in {2..16}; do
 	if [ $precision -le 8 ]; then
 		RGBIMG=$IMGDIR/testorig.ppm
-		GRAYIMG=$IMGDIR/testorig.png
-		basename=testorig
+		GRAYIMG=$IMGDIR/testorig.pgm
 	else
-		RGBIMG=$IMGDIR/monkey16.png
+		RGBIMG=$IMGDIR/monkey16.ppm
 		GRAYIMG=$IMGDIR/monkey16.pgm
-		basename=monkey16
 	fi
 	if [ $precision -eq 8 ]; then
 		prearg=
@@ -184,6 +166,7 @@ for precision in {2..16}; do
 				continue
 			fi
 			for restartarg in "" "-r 1 -icc $IMGDIR/test3.icc"; do
+				basename=`basename $RGBIMG .ppm`
 				runme $TJCOMP $prearg -l $psv,$pt $restartarg \
 					$RGBIMG $OUTDIR/${basename}-tjcomp.jpg
 				runme $EXEDIR/cjpeg $prearg -l $psv,$pt $restartarg \
@@ -194,6 +177,7 @@ for precision in {2..16}; do
 				rm $OUTDIR/${basename}-tjcomp.jpg $OUTDIR/${basename}-cjpeg.jpg
 				echo
 
+				basename=`basename $GRAYIMG .pgm`
 				runme $TJCOMP $prearg -l $psv,$pt $restartarg \
 					$GRAYIMG $OUTDIR/${basename}-tjcomp.jpg
 				runme $EXEDIR/cjpeg $prearg -l $psv,$pt $restartarg \

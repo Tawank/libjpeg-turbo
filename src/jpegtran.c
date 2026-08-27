@@ -4,8 +4,7 @@
  * This file was part of the Independent JPEG Group's software:
  * Copyright (C) 1995-2019, Thomas G. Lane, Guido Vollbeding.
  * libjpeg-turbo Modifications:
- * Copyright (C) 2010, 2014, 2017, 2019-2022, 2024, 2026, D. R. Commander.
- * Copyright (C) 2026, Ricardo M. Ferreira.
+ * Copyright (C) 2010, 2014, 2017, 2019-2022, 2024, D. R. Commander.
  * For conditions of distribution and use, see the accompanying README.ijg
  * file.
  *
@@ -38,10 +37,7 @@ static const char *progname;    /* program name for error messages */
 static char *icc_filename;      /* for -icc switch */
 static JDIMENSION max_scans;    /* for -maxscans switch */
 static char *outfilename;       /* for -outfile switch */
-static boolean nooverwrite;     /* for -nooverwrite switch */
-#if TRANSFORMS_SUPPORTED
 static char *dropfilename;      /* for -drop switch */
-#endif
 static boolean report;          /* for -report switch */
 static boolean strict;          /* for -strict switch */
 static JCOPY_OPTION copyoption; /* -copy switch */
@@ -77,8 +73,9 @@ usage(void)
   fprintf(stderr, "  -flip [horizontal|vertical]  Mirror image (left-right or top-bottom)\n");
   fprintf(stderr, "  -grayscale     Reduce to grayscale (omit color data)\n");
   fprintf(stderr, "  -perfect       Fail if there is non-transformable edge blocks\n");
-  fprintf(stderr, "  -roll +X+Y     Roll image (shift with wraparound)\n");
   fprintf(stderr, "  -rotate [90|180|270]         Rotate image (degrees clockwise)\n");
+#endif
+#if TRANSFORMS_SUPPORTED
   fprintf(stderr, "  -transpose     Transpose image\n");
   fprintf(stderr, "  -transverse    Transverse transpose image\n");
   fprintf(stderr, "  -trim          Drop non-transformable edge blocks\n");
@@ -94,7 +91,6 @@ usage(void)
   fprintf(stderr, "  -maxmemory N   Maximum memory to use (in kbytes)\n");
   fprintf(stderr, "  -maxscans N    Maximum number of scans to allow in input file\n");
   fprintf(stderr, "  -outfile name  Specify name for output file\n");
-  fprintf(stderr, "  -nooverwrite   Don't overwrite output file if it exists\n");
   fprintf(stderr, "  -report        Report transformation progress\n");
   fprintf(stderr, "  -strict        Treat all warnings as fatal\n");
   fprintf(stderr, "  -verbose  or  -debug   Emit debug output\n");
@@ -144,21 +140,14 @@ parse_switches(j_compress_ptr cinfo, int argc, char **argv,
 {
   int argn;
   char *arg;
-#ifdef C_PROGRESSIVE_SUPPORTED
   boolean simple_progressive;
-#endif
-#ifdef C_MULTISCAN_FILES_SUPPORTED
   char *scansarg = NULL;        /* saves -scans parm if any */
-#endif
 
   /* Set up default JPEG parameters. */
-#ifdef C_PROGRESSIVE_SUPPORTED
   simple_progressive = FALSE;
-#endif
   icc_filename = NULL;
   max_scans = 0;
   outfilename = NULL;
-  nooverwrite = FALSE;
   report = FALSE;
   strict = FALSE;
   copyoption = JCOPYOPT_DEFAULT;
@@ -214,8 +203,7 @@ parse_switches(j_compress_ptr cinfo, int argc, char **argv,
 #if TRANSFORMS_SUPPORTED
       if (++argn >= argc)       /* advance to next argument */
         usage();
-      if (transformoption.crop ||  /* reject multiple crop/drop/roll/wipe
-                                      requests */
+      if (transformoption.crop /* reject multiple crop/drop/wipe requests */ ||
           !jtransform_parse_crop_spec(&transformoption, argv[argn])) {
         fprintf(stderr, "%s: bogus -crop argument '%s'\n",
                 progname, argv[argn]);
@@ -229,8 +217,7 @@ parse_switches(j_compress_ptr cinfo, int argc, char **argv,
 #if TRANSFORMS_SUPPORTED
       if (++argn >= argc)       /* advance to next argument */
         usage();
-      if (transformoption.crop ||  /* reject multiple crop/drop/roll/wipe
-                                      requests */
+      if (transformoption.crop /* reject multiple crop/drop/wipe requests */ ||
           !jtransform_parse_crop_spec(&transformoption, argv[argn]) ||
           transformoption.crop_width_set != JCROP_UNSET ||
           transformoption.crop_height_set != JCROP_UNSET) {
@@ -254,7 +241,8 @@ parse_switches(j_compress_ptr cinfo, int argc, char **argv,
       if (!printed_version) {
         fprintf(stderr, "%s version %s (build %s)\n",
                 PACKAGE_NAME, VERSION, BUILD);
-        fprintf(stderr, JCOPYRIGHT "\n");
+        fprintf(stderr, JCOPYRIGHT1);
+        fprintf(stderr, JCOPYRIGHT2 "\n");
         fprintf(stderr, "Emulating The Independent JPEG Group's software, version %s\n\n",
                 JVERSION);
         printed_version = TRUE;
@@ -327,9 +315,6 @@ parse_switches(j_compress_ptr cinfo, int argc, char **argv,
         usage();
       outfilename = argv[argn]; /* save it away for later use */
 
-    } else if (keymatch(arg, "nooverwrite", 1)) {
-      nooverwrite = TRUE;
-
     } else if (keymatch(arg, "perfect", 2)) {
       /* Fail if there is any partial edge MCUs that the transform can't
        * handle. */
@@ -367,24 +352,6 @@ parse_switches(j_compress_ptr cinfo, int argc, char **argv,
         cinfo->restart_in_rows = (int)lval;
         /* restart_interval will be computed during startup */
       }
-    } else if (keymatch(arg, "roll", 3)) {
-      /* Perform lossless rolling (shift with wraparound). */
-#if TRANSFORMS_SUPPORTED
-      if (++argn >= argc)       /* advance to next argument */
-        usage();
-      if (transformoption.crop ||  /* reject multiple crop/drop/roll/wipe
-                                      requests */
-          !jtransform_parse_crop_spec(&transformoption, argv[argn]) ||
-          transformoption.crop_width_set != JCROP_UNSET ||
-          transformoption.crop_height_set != JCROP_UNSET) {
-        fprintf(stderr, "%s: bogus -roll argument '%s'\n",
-                progname, argv[argn]);
-        exit(EXIT_FAILURE);
-      }
-      select_transform(JXFORM_ROLL);
-#else
-      select_transform(JXFORM_NONE);    /* force an error */
-#endif
 
     } else if (keymatch(arg, "rotate", 2)) {
       /* Rotate 90, 180, or 270 degrees (measured clockwise). */
@@ -431,8 +398,7 @@ parse_switches(j_compress_ptr cinfo, int argc, char **argv,
 #if TRANSFORMS_SUPPORTED
       if (++argn >= argc)       /* advance to next argument */
         usage();
-      if (transformoption.crop ||  /* reject multiple crop/drop/roll/wipe
-                                      requests */
+      if (transformoption.crop /* reject multiple crop/drop/wipe requests */ ||
           !jtransform_parse_crop_spec(&transformoption, argv[argn])) {
         fprintf(stderr, "%s: bogus -wipe argument '%s'\n",
                 progname, argv[argn]);
@@ -693,11 +659,6 @@ main(int argc, char **argv)
 
   /* Open the output file. */
   if (outfilename != NULL) {
-    if (nooverwrite && (fp = fopen(outfilename, READ_BINARY)) != NULL) {
-      fclose(fp);
-      fprintf(stderr, "%s: can't open %s; file exists\n", progname, outfilename);
-      exit(EXIT_FAILURE);
-    }
     if ((fp = fopen(outfilename, WRITE_BINARY)) == NULL) {
       fprintf(stderr, "%s: can't open %s for writing\n", progname,
               outfilename);
