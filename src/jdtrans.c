@@ -17,6 +17,7 @@
 #include "jinclude.h"
 #include "jpeglib.h"
 #include "jpegapicomp.h"
+#include "jprecision.h"
 
 
 /* Forward declarations */

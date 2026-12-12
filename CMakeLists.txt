@@ -87,6 +87,11 @@ ExternalProject_Add(jpegturbo_proj
         -DWITH_ARITH_ENC=TRUE
         -DWITH_JPEG8=TRUE
         -DWITH_JPEG7=TRUE
+        # BruceOS: 8-bit only. Its decoder reads with jpeg_read_scanlines(),
+        # which refuses other precisions anyway, so the 12- and 16-bit
+        # modules (about 49 KB of flash) could never run. See BRUCEOS_FORK.md.
+        -DWITH_12BIT=FALSE
+        -DWITH_16BIT=FALSE
         -DENABLE_SHARED=FALSE
         -DENABLE_STATIC=TRUE
         -DWITH_TOOLS=FALSE

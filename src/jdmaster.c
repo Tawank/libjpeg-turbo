@@ -24,6 +24,7 @@
 #include "jpeglib.h"
 #include "jpegapicomp.h"
 #include "jdmaster.h"
+#include "jprecision.h"
 
 
 /*

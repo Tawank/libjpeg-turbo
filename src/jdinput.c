@@ -22,6 +22,7 @@
 #include "jinclude.h"
 #include "jpeglib.h"
 #include "jpegapicomp.h"
+#include "jprecision.h"
 
 
 /* Private state */
@@ -61,12 +62,13 @@ initial_setup(j_decompress_ptr cinfo)
    */
 #ifdef D_LOSSLESS_SUPPORTED
   if (cinfo->master->lossless) {
-    if (cinfo->data_precision < 2 || cinfo->data_precision > 16)
+    if (cinfo->data_precision < 2 || cinfo->data_precision > JMAX_PRECISION)
       ERREXIT1(cinfo, JERR_BAD_PRECISION, cinfo->data_precision);
   } else
 #endif
   {
-    if (cinfo->data_precision != 8 && cinfo->data_precision != 12)
+    if (cinfo->data_precision != 8 && (JMAX_LOSSY_PRECISION < 12 ||
+                                       cinfo->data_precision != 12))
       ERREXIT1(cinfo, JERR_BAD_PRECISION, cinfo->data_precision);
   }
 

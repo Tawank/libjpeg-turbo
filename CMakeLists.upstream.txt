@@ -245,6 +245,14 @@ option(WITH_ARITH_ENC
   "Include arithmetic encoding support when emulating the libjpeg v6b API/ABI"
   TRUE)
 boolean_number(WITH_ARITH_ENC)
+option(WITH_12BIT
+  "Include the 12-bit data precision modules (lossy and lossless); without them, 12-bit images are refused with JERR_BAD_PRECISION"
+  TRUE)
+boolean_number(WITH_12BIT)
+option(WITH_16BIT
+  "Include the 13- to 16-bit data precision modules (lossless); without them, those images are refused with JERR_BAD_PRECISION"
+  TRUE)
+boolean_number(WITH_16BIT)
 if(CMAKE_C_COMPILER_ABI MATCHES "ELF X32")
   set(WITH_JAVA 0)
 else()
@@ -322,6 +330,8 @@ if(WITH_ARITH_ENC)
   set(C_ARITH_CODING_SUPPORTED 1)
 endif()
 report_option(WITH_ARITH_ENC "Arithmetic encoding support")
+report_option(WITH_12BIT "12-bit data precision")
+report_option(WITH_16BIT "16-bit data precision")
 
 report_option(WITH_TURBOJPEG "TurboJPEG API library")
 report_option(WITH_JAVA "TurboJPEG Java wrapper")
@@ -672,6 +682,15 @@ set(JPEG_SOURCES src/jcapimin.c
   src/wrapper/jquant1-8.c src/wrapper/jquant1-12.c
   src/wrapper/jquant2-8.c src/wrapper/jquant2-12.c
   src/wrapper/jutils-8.c src/wrapper/jutils-12.c src/wrapper/jutils-16.c)
+
+if(NOT WITH_12BIT)
+  list(FILTER JPEG_SOURCES EXCLUDE REGEX "-12\\.c$")
+  add_definitions(-DNO_12BIT_SAMPLES)
+endif()
+if(NOT WITH_16BIT)
+  list(FILTER JPEG_SOURCES EXCLUDE REGEX "-16\\.c$")
+  add_definitions(-DNO_16BIT_SAMPLES)
+endif()
 
 if(WITH_ARITH_ENC OR WITH_ARITH_DEC)
   set(JPEG_SOURCES ${JPEG_SOURCES} src/jaricom.c)

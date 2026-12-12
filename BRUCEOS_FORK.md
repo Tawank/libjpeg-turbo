@@ -22,6 +22,34 @@ difference between a progressive JPEG's minimum resident window fitting in
 the largest free block and not -- see the "jpg not loading" investigation
 this fork came out of.
 
+## 8-bit only: `WITH_12BIT` / `WITH_16BIT`
+
+libjpeg-turbo 3.x always builds its decoder and encoder three times, once
+per data precision (`src/wrapper/*-8.c`, `*-12.c`, `*-16.c`), and the shared
+code (`jdmaster.c`, `jcinit.c`, `jdtrans.c`) picks one by the image's
+precision, so all three are linked in. BruceOS only reads with
+`jpeg_read_scanlines()`, the 8-bit call, which refuses 12- and 16-bit images
+anyway: the other two copies (about 49 KB of flash on the ESP32-S3) could
+never run, and its screens are 16-bit colour, so there is nothing to show
+the extra precision on.
+
+Two CMake options, both on by default as upstream, leave them out:
+
+- `CMakeLists.upstream.txt`: `WITH_12BIT` and `WITH_16BIT` drop the
+  `-12.c` / `-16.c` wrapper sources and define `NO_12BIT_SAMPLES` /
+  `NO_16BIT_SAMPLES`.
+- `src/jprecision.h` (new): under those, the shared code's calls to the
+  dropped modules' init functions become the `JERR_BAD_PRECISION` error, and
+  `JMAX_PRECISION` / `JMAX_LOSSY_PRECISION` give the highest precision left.
+- `src/jdinput.c`, `src/jcmaster.c`: refuse precisions above those, as they
+  already refused unsupported ones -- so a 12- or 16-bit image fails at
+  `jpeg_read_header()` / `jpeg_start_compress()` with the same error as
+  before, just earlier.
+- `CMakeLists.txt` (the ESP-IDF wrapper) passes both as `FALSE`.
+
+8-bit lossless JPEG (SOF3) still works. Re-vendoring: re-apply these files'
+changes too.
+
 Everything else is untouched upstream source.
 
 ## Layout
