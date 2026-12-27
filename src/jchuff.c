@@ -605,46 +605,29 @@ encode_one_block(working_state *state, JCOEFPTR block, int last_dc_val,
   {
     int r = 0;                  /* r = run length of zeros */
 
-/* Manually unroll the k loop to eliminate the counter variable.  This
- * improves performance greatly on systems with a limited number of
- * registers (such as x86.)
- */
-#define kloop(jpeg_natural_order_of_k) { \
-  if ((temp = block[jpeg_natural_order_of_k]) == 0) { \
-    r += 16; \
-  } else { \
-    /* Branch-less absolute value, bitwise complement, etc., same as above */ \
-    nbits = temp >> (CHAR_BIT * sizeof(int) - 1); \
-    temp += nbits; \
-    nbits ^= temp; \
-    nbits = JPEG_NBITS_NONZERO(nbits); \
-    /* Check for out-of-range coefficient values */ \
-    if (nbits > max_coef_bits) \
-      ERREXIT(state->cinfo, JERR_BAD_DCT_COEF); \
-    /* if run length > 15, must emit special run-length-16 codes (0xF0) */ \
-    while (r >= 16 * 16) { \
-      r -= 16 * 16; \
-      PUT_BITS(actbl->ehufco[0xf0], actbl->ehufsi[0xf0]) \
-    } \
-    /* Emit Huffman symbol for run length / number of bits */ \
-    r += nbits; \
-    PUT_CODE(actbl->ehufco[r], actbl->ehufsi[r]) \
-    r = 0; \
-  } \
-}
-
-    /* One iteration for each value in jpeg_natural_order[] */
-    kloop(1);   kloop(8);   kloop(16);  kloop(9);   kloop(2);   kloop(3);
-    kloop(10);  kloop(17);  kloop(24);  kloop(32);  kloop(25);  kloop(18);
-    kloop(11);  kloop(4);   kloop(5);   kloop(12);  kloop(19);  kloop(26);
-    kloop(33);  kloop(40);  kloop(48);  kloop(41);  kloop(34);  kloop(27);
-    kloop(20);  kloop(13);  kloop(6);   kloop(7);   kloop(14);  kloop(21);
-    kloop(28);  kloop(35);  kloop(42);  kloop(49);  kloop(56);  kloop(57);
-    kloop(50);  kloop(43);  kloop(36);  kloop(29);  kloop(22);  kloop(15);
-    kloop(23);  kloop(30);  kloop(37);  kloop(44);  kloop(51);  kloop(58);
-    kloop(59);  kloop(52);  kloop(45);  kloop(38);  kloop(31);  kloop(39);
-    kloop(46);  kloop(53);  kloop(60);  kloop(61);  kloop(54);  kloop(47);
-    kloop(55);  kloop(62);  kloop(63);
+    for (int k = 1; k < DCTSIZE2; k++) {
+      if ((temp = block[jpeg_natural_order[k]]) == 0) {
+        r += 16;
+      } else {
+        /* Branch-less absolute value, bitwise complement, etc., same as above */
+        nbits = temp >> (CHAR_BIT * sizeof(int) - 1);
+        temp += nbits;
+        nbits ^= temp;
+        nbits = JPEG_NBITS_NONZERO(nbits);
+        /* Check for out-of-range coefficient values */
+        if (nbits > max_coef_bits)
+          ERREXIT(state->cinfo, JERR_BAD_DCT_COEF);
+        /* if run length > 15, must emit special run-length-16 codes (0xF0) */
+        while (r >= 16 * 16) {
+          r -= 16 * 16;
+          PUT_BITS(actbl->ehufco[0xf0], actbl->ehufsi[0xf0])
+        }
+        /* Emit Huffman symbol for run length / number of bits */
+        r += nbits;
+        PUT_CODE(actbl->ehufco[r], actbl->ehufsi[r])
+        r = 0;
+      }
+    }
 
     /* If the last coef(s) were zero, emit an end-of-block code */
     if (r > 0) {

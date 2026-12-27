@@ -29,6 +29,10 @@
 #endif
 #endif
 
+#if defined(__XTENSA__) || defined(__riscv)
+#define USE_CLZ_INTRINSIC
+#endif
+
 #ifdef USE_CLZ_INTRINSIC
 #if defined(_MSC_VER) && !defined(__clang__)
 #define JPEG_NBITS_NONZERO(x)  (32 - _CountLeadingZeros(x))
